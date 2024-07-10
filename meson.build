@@ -1542,12 +1542,14 @@ endif
 
 ### process_detect ###
 
-# Shared builds are supported everywhere thanks to
-# the Meson generation of the module definition files.
-# if features.get('shared', false) and not ['linux', 'solaris', 'darwin', 'iphonesimulator'].contains(tgt_os) and not features.get('gnu', false)
-# 	# Again, no OS/2 because Meson itself doens't support it
-# 	error('Shared library build is only supported on ELF and Darwin for now')
-# endif
+# MSVC requires declspec on data symbols when importing from a shared library.
+if features.get('shared', false) and not ['linux', 'solaris', 'darwin', 'ios', 'iphonesimulator'].contains(tgt_os) 
+	if features.get('gcc', false) # Looks like a typo on upstream
+		warning('Shared library build is only supported on ELF; assuming this is OK')
+	else
+ 		error('Shared library build is only supported on ELF and Darwin for now')
+	endif
+endif
 
 features.set('unistd_h', c.has_header('unistd.h'))
 if c.has_header('vpx/vpx_integer.h', include_directories: include_directories('.'))
@@ -1669,14 +1671,6 @@ vpx_config_c = configure_file(
 )
 
 # libs.mk
-
-if features.get('shared', false) and not ['linux', 'darwin', 'ios', 'iphonesimulator'].contains(tgt_os)
-	if features.get('gcc', false) # Looks like a typo on upstream
-		warn('Shared libraries are only supported on ELF; assuming this is OK')
-	else
-		error('Shared libraries are only supported on ELF, OS/2, and Darwin for now')
-	endif
-endif
 
 rtcd_exe = find_program('build/make/rtcd.py', required: true)
 
