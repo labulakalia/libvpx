@@ -4,13 +4,11 @@
 project(
 	'libvpx',
 	'c', 'cpp',
-	version: '1.13.1',
+	version: '1.14.1',
 	default_options: [
-		# Enforce c89 for c files. Don't be too strict about it though. Allow
-		# gnu extensions like "//" for comments.
-		'c_std=gnu89',
-		# Uncomment when Meson can handle this one for MSVC.
-		# 'cpp_std=gnu++11',
+		# Enforce C99 for C files. Allow GNU extensions.
+		'c_std=c11', # Because MSVC
+		'cpp_std=c++11',
 		'warning_level=2',
 		'default_library=static',
 		'buildtype=debugoptimized',
@@ -85,6 +83,10 @@ features.set('spatial_resampling', true)
 features.set('multithread', true)
 features.set('os_support', true)
 features.set('temporal_denoising', true)
+
+if get_option('b_pie') and not get_option('b_staticpic')
+	error('PIC is required when building position independent executables')
+endif
 features.set('pic', get_option('b_staticpic'))
 
 CODECS = [
@@ -101,11 +103,19 @@ CODEC_FAMILIES = [
 
 ARCH_LIST = [
 	'arm',
+	'aarch64',
 	'mips',
 	'x86',
 	'x86_64',
 	'ppc',
 	'loongarch',
+]
+
+ARCH_EXT_LIST_AARCH64 = [
+	'neon',
+	'neon_dotprod',
+	'neon_i8mm',
+	'sve',
 ]
 
 ARCH_EXT_LIST_X86 = [
@@ -127,9 +137,8 @@ ARCH_EXT_LIST_LOONGSON = [
 ]
 
 ARCH_EXT_LIST = [
-	'neon',
-	'neon_asm',
-
+	'neon_asm'
+] + ARCH_EXT_LIST_AARCH64 + [
 	'mips32',
 	'dspr2',
 	'msa',
@@ -199,7 +208,6 @@ CONFIG_LIST = [
 	'multi_res_encoding',
 	'temporal_denoising',
 	'vp9_temporal_denoising',
-	'consistent_recode',
 	'coefficient_range_checking',
 	'vp9_highbitdepth',
 	'better_hw_compatibility',
@@ -265,7 +273,6 @@ CMDLINE_SELECT = [
 	'multi_res_encoding',
 	'temporal_denoising',
 	'vp9_temporal_denoising',
-	'consistent_recode',
 	'coefficient_range_checking',
 	'better_hw_compatibility',
 	'vp9_highbitdepth',
@@ -525,6 +532,11 @@ c = meson.get_compiler('c')
 cpp = meson.get_compiler('cpp')
 asm = meson.get_compiler('c') # asm == GCC
 
+# Since MSVC does not support C99, but the official configure expects it,
+# the Meson default takes C11. This sets the GNU extensions back online.
+add_project_arguments(c.get_supported_arguments('-std=gnu11'), language: 'c')
+add_project_arguments(cpp.get_supported_arguments('-std=gnu++11'), language: 'cpp')
+
 tgt_isa = host_machine.cpu_family()
 tgt_os = host_machine.system()
 tgt_cc = c.get_id()
@@ -612,7 +624,10 @@ endif
 features.set(tgt_cc, true)
 
 # Enable the architecture family
-if tgt_isa.startswith('arm')
+if tgt_isa == 'arm64'
+	features.set('arm', true)
+	features.set('aarch64', true)
+elif tgt_isa.startswith('arm')
 	features.set('arm', true)
 elif tgt_isa.startswith('mips')
 	features.set('mips', true)
@@ -637,7 +652,7 @@ if tgt_os == 'solaris'
 endif
 
 if tgt_isa.startswith('arm')
-	feature = 'neon'
+	feature = 'runtime_cpu_detect'
 	if features.get(feature, true)
 		if not features.has(feature)
 			message('\tenabling @0@'.format(feature))
@@ -646,6 +661,13 @@ if tgt_isa.startswith('arm')
 	endif
 
 	if tgt_isa == 'armv7'
+		feature = 'neon'
+		if features.get(feature, true)
+			if not features.has(feature)
+				message('\tenabling @0@'.format(feature))
+			endif
+			features.set(feature, true)
+		endif
 		# Only enable neon_asm when neon is also enabled.
 		if features.get('neon', false)
 			feature = 'neon_asm'
@@ -771,6 +793,93 @@ if tgt_isa.startswith('arm')
 		asm_conversion_cmd = []
 	elif tgt_os == 'linux'
 		features.set('linux', true)
+	endif
+	if tgt_isa == 'arm64'
+		aarch64_arch_flag_neon = 'arch=armv8-a'
+		aarch64_arch_flag_neon_dotprod = 'arch=armv8.2-a+dotprod'
+		aarch64_arch_flag_neon_i8mm = 'arch=armv8.2-a+dotprod+i8mm'
+		aarch64_arch_flag_sve = 'arch=armv8.2-a+dotprod+i8mm+sve'
+
+		# Unline the original, we do can test cflags here :)
+		disable_exts = false
+		foreach feature : ARCH_EXT_LIST_AARCH64
+			if disable_exts
+				rtcd_options += ['--disable', feature]
+				if not features.get(feature, false) # ! enabled
+					if not features.has(feature) # disabled
+						message('\tdisabling @0@'.format(feature))
+					endif
+					features.set(feature, false)
+				endif
+			else
+				# Check the compiler supports the -march flag for the extension.
+				# This needs to happen after toolchain/OS inspection so we handle
+				# $CROSS etc correctly when checking for flags, else these will
+				# always fail.
+				flag = get_variable('aarch64_arch_flag_@0@'.format(feature))
+				if c.has_argument('-m@0@'.format(flag))
+					if features.get(feature, true)
+						if not features.has(feature)
+							message('\tenabling @0@'.format(feature))
+						endif
+						features.set(feature, true)
+					endif
+				else
+					rtcd_options += ['--disable', feature]
+					if not features.get(feature, false) # ! enabled
+						if not features.has(feature) # disabled
+							message('\tdisabling @0@'.format(feature))
+						endif
+						features.set(feature, false)
+					endif
+				endif
+				if not features.get(feature, false)
+					# Disable higher order extensions to simplify dependencies.
+					disable_exts = true
+					rtcd_options += ['--disable', feature]
+					if not features.get(feature, false) # ! enabled
+						if not features.has(feature) # disabled
+							message('\tdisabling @0@'.format(feature))
+						endif
+						features.set(feature, false)
+					endif
+				endif
+			endif
+		endforeach
+		if features.get('sve', false)
+			supports_armv8_etc = c.compiles('''
+				#ifndef __ARM_NEON_SVE_BRIDGE
+				#error 1
+				#endif
+				#include <arm_sve.h>
+				#include <arm_neon_sve_bridge.h>
+				''',
+				name: 'supports Armv8.2-a, dotprod, i8mm, and SVE',
+				args: '-march=armv8.2-a+dotprod+i8mm+sve'
+			)
+			if supports_armv8_etc
+				# Check whether the compiler can compile SVE functions that require
+				# backup/restore of SVE registers according to AAPCS. Clang for Windows
+				# used to fail this, see
+				# https://github.com/llvm/llvm-project/issues/80009.
+				supports_armv8_etc = c.compiles('''
+					#include <arm_sve.h>
+					void other(void);
+					svfloat32_t func(svfloat32_t a) {
+						other();
+						return a;
+					}
+					''',
+					name: 'has usable arm_sve.h',
+					args: '-march=armv8.2-a+dotprod+i8mm+sve'
+				)
+			endif
+			if not supports_armv8_etc
+				warning('disabling SVE: arm_neon_sve_bridge.h not supported by compiler')
+				features.set('sve', false)
+				rtcd_options += ['--disable', 'sve']
+			endif
+		endif
 	endif
 elif tgt_isa.startswith('mips')
 	tune_cflags = '-mtune=@0@'
@@ -1223,7 +1332,6 @@ endif
 
 if features.get('gcc', false)
 	gcc_flags = [
-		'-Wdeclaration-after-statement',
 		'-Wdisabled-optimization',
 		'-Wextra-semi',
 		'-Wextra-semi-stmt',
@@ -1237,8 +1345,9 @@ if features.get('gcc', false)
 		'-Wimplicit-function-declaration',
 		'-Wmissing-declarations',
 		'-Wmissing-prototypes',
+		'-Wshadow',
 		'-Wuninitialized',
-		'-Wunreachable-code-loop-increment',
+		'-Wunreachable-code-aggressive',
 		'-Wunused',
 	]
 
@@ -1270,12 +1379,14 @@ if features.get('gcc', false)
 		'-Wc++14-extensions',
 		'-Wc++17-extensions',
 		'-Wc++20-extensions',
+		'-Wnon-virtual-dtor',
 	)
-	# disable some warnings specific to libyuv.
+	# disable some warnings specific to libyuv / libwebm.
 	libyuv_cpp_args += cpp.get_supported_arguments(
 		'-Wno-missing-declarations',
 		'-Wno-missing-prototypes',
 		'-Wno-pass-failed',
+		'-Wno-shadow',
 		'-Wno-unused-parameter',
 	)
 endif
@@ -1361,7 +1472,6 @@ if tgt_cc == 'msvs'
 elif tgt_os == 'android'
 	enable_features = ['libyuv']
 	if cpp.has_argument('-std=gnu++11')
-		project_cpp_args += '-std=gnu++11'
 		enable_features += ['webm_io']
 	endif
 	foreach feature: enable_features
@@ -1380,7 +1490,6 @@ elif tgt_os == 'darwin'
 elif tgt_os == 'iphonesimulator'
 	enable_features = ['libyuv']
 	if cpp.has_argument('-std=gnu++11')
-		project_cpp_args += '-std=gnu++11'
 		enable_features += ['webm_io']
 	endif
 	foreach feature: enable_features
@@ -1397,7 +1506,6 @@ elif target_machine.system() == 'windows'
 	# would be disabled for the same reason.
 	enable_features = []
 	if cpp.has_argument('-std=gnu++11')
-		project_cpp_args += '-std=gnu++11'
 		enable_features += ['unit_tests', 'webm_io']
 	endif
 	if cpp.compiles('int z;')
@@ -1414,7 +1522,6 @@ elif target_machine.system() == 'windows'
 else
 	enable_features = []
 	if cpp.has_argument('-std=gnu++11')
-		project_cpp_args += '-std=gnu++11'
 		if features.get('pthread_h', false)
 			enable_features += ['unit_tests']
 		endif
@@ -1553,7 +1660,7 @@ else
 endif
 
 vpx_config_data = configuration_data()
-vpx_config_data.set_quoted('CONFIGURE_ARGS', configure_args)
+vpx_config_data.set_quoted('CONFIGURE_ARGS', configure_args.replace('\\', '\\\\'))
 
 vpx_config_c = configure_file(
 	input: 'meson/vpx_config.c',
@@ -1564,7 +1671,7 @@ vpx_config_c = configure_file(
 # libs.mk
 
 if features.get('shared', false) and not ['linux', 'darwin', 'ios', 'iphonesimulator'].contains(tgt_os)
-	if features.enabled('gnu', false)
+	if features.get('gcc', false) # Looks like a typo on upstream
 		warn('Shared libraries are only supported on ELF; assuming this is OK')
 	else
 		error('Shared libraries are only supported on ELF, OS/2, and Darwin for now')
@@ -1610,6 +1717,11 @@ else
 		'avx': ['-mavx'],
 		'avx2': ['-mavx2'],
 		'avx512': ['-mavx512f', '-mavx512cd', '-mavx512bw', '-mavx512dq', '-mavx512vl'],
+
+		# AARCH64
+		'neon_dotprod': ['-march=armv8.2-a+dotprod'],
+		'neon_i8mm': ['-march=armv8.2-a+dotprod+i8mm'],
+		'sve': ['-march=armv8.2-a+dotprod+i8mm+sve'],
 
 		# POWER
 		'vsx' : ['-maltivec', '-mvsx'],
@@ -1809,7 +1921,7 @@ else
 	link_args += ['-Wl,--version-script,@0@'.format(meson.current_build_dir() / vpx_def_name)]
 endif
 
-soversion = '8.0.0'
+soversion = '9.0.1'
 
 foreach arch, srcs : codec_arch_srcs
 	codec_arch_libs += static_library(

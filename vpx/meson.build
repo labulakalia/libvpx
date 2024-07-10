@@ -10,14 +10,15 @@ api_sources = files(
 	'src/vpx_encoder.c',
 	'src/vpx_codec.c',
 	'src/vpx_image.c',
+	'src/vpx_tpl.c',
 )
 
 api_optional_sources = {
 }
 
 api_headers_sources = files(
-	'vpx_decoder.h',
-	'vpx_encoder.h',
+	# 'vpx_decoder.h', # MANUAL
+	# 'vpx_encoder.h', # MANUAL
 	'internal/vpx_codec_internal.h',
 	'internal/vpx_ratectrl_rtc.h',
 	'vpx_codec.h',
@@ -25,9 +26,17 @@ api_headers_sources = files(
 	'vpx_image.h',
 	'vpx_integer.h',
 	'vpx_ext_ratectrl.h',
+	'vpx_tpl.h',
 )
 
 api_headers_optional_sources = {
+	'decoders': files( # MANUAL
+		'vpx_tpl.h',
+		'vpx_decoder.h',
+	),
+	'encoders': files( # MANUAL
+		'vpx_encoder.h',
+	),
 	'vp8_decoder' : files(
 		'vp8.h',
 		'vp8dx.h'
@@ -45,6 +54,7 @@ api_doc_headers_sources = files(
 	'vpx_ext_ratectrl.h',
 	'vpx_frame_buffer.h',
 	'vpx_image.h',
+	'vpx_tpl.h',
 )
 
 api_doc_headers_optional_sources = {

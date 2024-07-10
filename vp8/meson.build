@@ -327,6 +327,9 @@ vp8_dx_headers_optional_sources = {
 	),
 }
 
+vp8_common_asm_sources = files(
+)
+
 vp8_common_asm_optional_sources = {
 	'mmx' : files(
 		'common/x86/dequantize_mmx.asm',
@@ -347,6 +350,9 @@ vp8_common_asm_optional_sources = {
 		'common/x86/subpixel_ssse3.asm'
 	),
 }
+
+vp8_cx_asm_sources = files(
+)
 
 if features.get('postproc', false) # MANUAL
 	vp8_common_asm_optional_sources += {

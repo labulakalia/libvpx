@@ -30,6 +30,9 @@ util_headers_optional_sources = {
 	),
 }
 
+#### --- END GENERATED --- ####
+
+
 if features.get('bitstream_debug', false) or features.get('mismatch_debug', false)
 	util_sources += files(
 		'vpx_debug_util.c'
@@ -39,8 +42,6 @@ if features.get('bitstream_debug', false) or features.get('mismatch_debug', fals
 		'vpx_debug_util.h'
 	)
 endif
-
-#### --- END GENERATED --- ####
 
 optional_sources = get_variable('util_optional_sources', {})
 foreach comp_name, comp_sources : optional_sources

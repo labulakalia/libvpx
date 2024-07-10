@@ -67,42 +67,6 @@ vp9_common_optional_sources = {
 	),
 }
 
-if not features.get('vp9_highbitdepth', false) # MANUAL
-	vp9_common_optional_sources += {
-		'msa': vp9_common_optional_sources['msa'] + files(
-			'common/mips/msa/vp9_idct4x4_msa.c',
-			'common/mips/msa/vp9_idct8x8_msa.c',
-			'common/mips/msa/vp9_idct16x16_msa.c',
-		),
-		'dspr2': vp9_common_optional_sources['dspr2'] + files(
-			'common/mips/dspr2/vp9_itrans4_dspr2.c',
-			'common/mips/dspr2/vp9_itrans8_dspr2.c',
-			'common/mips/dspr2/vp9_itrans16_dspr2.c'
-		)
-	}
-else
-	vp9_common_optional_sources += {
-		'neon': vp9_common_optional_sources['neon'] + files(
-			'common/arm/neon/vp9_highbd_iht4x4_add_neon.c',
-			'common/arm/neon/vp9_highbd_iht8x8_add_neon.c',
-			'common/arm/neon/vp9_highbd_iht16x16_add_neon.c'
-		),
-		'sse4_1': vp9_common_optional_sources['sse4_1'] + files(
-			'common/x86/vp9_highbd_iht4x4_add_sse4.c',
-			'common/x86/vp9_highbd_iht8x8_add_sse4.c',
-			'common/x86/vp9_highbd_iht16x16_add_sse4.c'
-		)
-	}
-endif
-
-if features.get('vp9_postproc', false) # MANUAL
-	vp9_common_optional_sources += {
-		'msa': vp9_common_optional_sources['msa'] + files(
-			'common/mips/msa/vp9_mfqe_msa.c'
-		)
-	}
-endif
-
 vp9_cx_sources = files(
 	'vp9_cx_iface.c',
 	'encoder/vp9_bitstream.c',
@@ -142,13 +106,11 @@ vp9_cx_sources = files(
 	'encoder/vp9_noise_estimate.c',
 	'encoder/vp9_ext_ratectrl.c',
 	# 'encoder/vp9_temporal_filter.c', # MANUAL
+	'encoder/vp9_tpl_model.c',
 	# 'encoder/vp9_mbgraph.c', # MANUAL
 )
 
 vp9_cx_optional_sources = {
-	'avx' : files(
-		'encoder/x86/vp9_diamond_search_sad_avx.c'
-	),
 	'avx2' : files(
 		'encoder/x86/vp9_quantize_avx2.c',
 		'encoder/x86/vp9_error_avx2.c'
@@ -164,12 +126,15 @@ vp9_cx_optional_sources = {
 		# 'encoder/mips/msa/vp9_fdct16x16_msa.c' # MANUAL
 	),
 	'neon' : files(
+		# 'encoder/arm/neon/vp9_temporal_filter_neon.c', # MANUAL
 		'encoder/arm/neon/vp9_diamond_search_sad_neon.c',
+		# 'encoder/arm/neon/vp9_highbd_temporal_filter_neon.c', # MANUAL
 		'encoder/arm/neon/vp9_dct_neon.c',
 		# 'encoder/arm/neon/vp9_denoiser_neon.c', # MANUAL
 		# 'encoder/arm/neon/vp9_error_neon.c', # MANUAL
 		'encoder/arm/neon/vp9_frame_scale_neon.c',
-		'encoder/arm/neon/vp9_quantize_neon.c'
+		'encoder/arm/neon/vp9_quantize_neon.c',
+		# 'encoder/arm/neon/vp9_highbd_error_neon.c', # MANUAL
 	),
 	'non_greedy_mv' : files(
 		'encoder/vp9_non_greedy_mv.c'
@@ -260,6 +225,7 @@ vp9_cx_headers_sources = files(
 	'encoder/vp9_encodemv.h',
 	'encoder/vp9_extend.h',
 	'encoder/vp9_firstpass.h',
+	'encoder/vp9_firstpass_stats.h',
 	'encoder/vp9_job_queue.h',
 	'encoder/vp9_lookahead.h',
 	'encoder/vp9_mcomp.h',
@@ -288,6 +254,7 @@ vp9_cx_headers_sources = files(
 	'encoder/vp9_noise_estimate.h',
 	'encoder/vp9_ext_ratectrl.h',
 	'encoder/vp9_temporal_filter.h',
+	'encoder/vp9_tpl_model.h',
 	'encoder/vp9_mbgraph.h',
 )
 
@@ -299,24 +266,17 @@ vp9_cx_headers_optional_sources = {
 	'msa' : files(
 		# 'encoder/mips/msa/vp9_fdct_msa.h' # MANUAL
 	),
+	'neon' : files(
+		# 'encoder/vp9_temporal_filter_constants.h' # MANUAL
+	),
 	'non_greedy_mv' : files(
 		'encoder/vp9_non_greedy_mv.h'
 	),
 	'sse4_1' : files(
-		# 'encoder/x86/temporal_filter_constants.h' # MANUAL
+		# 'encoder/vp9_temporal_filter_constants.h' # MANUAL
 	),
 	'vp9_temporal_denoising' : files(
 		'encoder/vp9_denoiser.h'
-	),
-}
-
-vp9_cx_remove_headers_optional_sources = {
-	'realtime_only' : files(
-		'encoder/x86/temporal_filter_constants.h',
-		'encoder/vp9_alt_ref_aq.h',
-		'encoder/vp9_aq_variance.h',
-		'encoder/vp9_aq_360.h',
-		'encoder/vp9_aq_complexity.h'
 	),
 }
 
@@ -333,11 +293,26 @@ vp9_dx_headers_sources = files(
 vp9_dx_headers_optional_sources = {
 }
 
+vp9_common_asm_sources = files(
+)
+
 vp9_common_asm_optional_sources = {
 	'sse2' : files(
 		# 'common/x86/vp9_mfqe_sse2.asm' # MANUAL
 	),
 }
+
+vp9_cx_asm_sources = files(
+		)
+
+vp9_cx_asm_optional_sources = {
+	'sse2' : files(
+		'encoder/x86/vp9_dct_sse2.asm',
+		'encoder/x86/vp9_error_sse2.asm'
+	),
+}
+
+#### --- END GENERATED --- ####
 
 if features.get('vp9_postproc', false) # MANUAL
 	vp9_common_asm_optional_sources += {
@@ -347,12 +322,41 @@ if features.get('vp9_postproc', false) # MANUAL
 	}
 endif
 
-vp9_cx_asm_optional_sources = {
-	'sse2' : files(
-		'encoder/x86/vp9_dct_sse2.asm',
-		'encoder/x86/vp9_error_sse2.asm'
-	),
-}
+if not features.get('vp9_highbitdepth', false) # MANUAL
+	vp9_common_optional_sources += {
+		'msa': vp9_common_optional_sources['msa'] + files(
+			'common/mips/msa/vp9_idct4x4_msa.c',
+			'common/mips/msa/vp9_idct8x8_msa.c',
+			'common/mips/msa/vp9_idct16x16_msa.c',
+		),
+		'dspr2': vp9_common_optional_sources['dspr2'] + files(
+			'common/mips/dspr2/vp9_itrans4_dspr2.c',
+			'common/mips/dspr2/vp9_itrans8_dspr2.c',
+			'common/mips/dspr2/vp9_itrans16_dspr2.c'
+		)
+	}
+else
+	vp9_common_optional_sources += {
+		'neon': vp9_common_optional_sources['neon'] + files(
+			'common/arm/neon/vp9_highbd_iht4x4_add_neon.c',
+			'common/arm/neon/vp9_highbd_iht8x8_add_neon.c',
+			'common/arm/neon/vp9_highbd_iht16x16_add_neon.c'
+		),
+		'sse4_1': vp9_common_optional_sources['sse4_1'] + files(
+			'common/x86/vp9_highbd_iht4x4_add_sse4.c',
+			'common/x86/vp9_highbd_iht8x8_add_sse4.c',
+			'common/x86/vp9_highbd_iht16x16_add_sse4.c'
+		)
+	}
+endif
+
+if features.get('vp9_postproc', false) # MANUAL
+	vp9_common_optional_sources += {
+		'msa': vp9_common_optional_sources['msa'] + files(
+			'common/mips/msa/vp9_mfqe_msa.c'
+		)
+	}
+endif
 
 if features.get('vp9_temporal_denoising', false)
 	vp9_cx_optional_sources += {
@@ -369,6 +373,9 @@ if features.get('vp9_highbitdepth', false)
 	vp9_cx_optional_sources += {
 		'sse2' : vp9_cx_optional_sources['sse2'] + files(
 			'encoder/x86/vp9_highbd_block_error_intrin_sse2.c',
+		),
+		'neon': vp9_cx_optional_sources['neon'] + files(
+			'encoder/arm/neon/vp9_highbd_error_neon.c',
 		),
 	}
 else
@@ -412,11 +419,17 @@ if not features.get('realtime_only', false)
 		'sse4_1' : vp9_cx_optional_sources['sse4_1'] + files(
 			'encoder/x86/temporal_filter_sse4.c',
 		),
+		'neon' : vp9_cx_optional_sources['neon'] + files(
+			'encoder/arm/neon/vp9_temporal_filter_neon.c',
+		),
 	}
 
 	vp9_cx_headers_optional_sources += {
 		'sse4_1' : vp9_cx_headers_optional_sources['sse4_1'] + files(
-			'encoder/x86/temporal_filter_constants.h'
+			'encoder/vp9_temporal_filter_constants.h'
+		),
+		'neon' : vp9_cx_headers_optional_sources['neon'] + files(
+			'encoder/vp9_temporal_filter_constants.h',
 		),
 	}
 
@@ -425,11 +438,12 @@ if not features.get('realtime_only', false)
 			'sse4_1' : vp9_cx_optional_sources['sse4_1'] + files(
 				'encoder/x86/highbd_temporal_filter_sse4.c',
 			),
+			'neon' : vp9_cx_optional_sources['neon'] + files(
+				'encoder/arm/neon/vp9_highbd_temporal_filter_neon.c',
+			),
 		}
 	endif
 endif
-
-#### --- END GENERATED --- ####
 
 codec_srcs += vp9_common_sources
 optional_sources = get_variable('vp9_common_optional_sources', {})

@@ -7,10 +7,10 @@
 
 libvpx_test_sources = files(
 	'bench.cc',
+	'init_vpx_test.cc',
 	'test_libvpx.cc',
-	'../md5_utils.c', # MANUAL
-	'../y4minput.c', # MANUAL
 	'test_vectors.cc',
+	'vpx_image_test.cc',
 	'decode_test_driver.cc',
 	# 'decode_perf_test.cc', # MANUAL
 	# 'encode_perf_test.cc', # MANUAL
@@ -41,10 +41,6 @@ libvpx_test_optional_sources = {
 	),
 	'encoders' : files(
 		'altref_test.cc',
-		'aq_segment_test.cc',
-		'alt_ref_aq_segment_test.cc',
-		'vp8_datarate_test.cc',
-		'vp9_datarate_test.cc',
 		'encode_api_test.cc',
 		'error_resilience_test.cc',
 		'realtime_test.cc',
@@ -74,6 +70,7 @@ libvpx_test_optional_sources = {
 		'config_test.cc',
 		'cq_test.cc',
 		'keyframe_test.cc',
+		'vp8_datarate_test.cc',
 		# 'quantize_test.cc', # MANUAL
 		# 'set_roi.cc', # MANUAL
 		# 'variance_test.cc', # MANUAL
@@ -91,6 +88,8 @@ libvpx_test_optional_sources = {
 	'vp9_encoder' : files(
 		'active_map_refresh_test.cc',
 		'active_map_test.cc',
+		'alt_ref_aq_segment_test.cc',
+		'aq_segment_test.cc',
 		'borders_test.cc',
 		'cpu_speed_test.cc',
 		'frame_size_tests.cc',
@@ -104,6 +103,7 @@ libvpx_test_optional_sources = {
 		'svc_test.cc',
 		'svc_end_to_end_test.cc',
 		'timestamp_test.cc',
+		'vp9_datarate_test.cc',
 		'vp9_ext_ratectrl_test.cc',
 		# 'avg_test.cc', # MANUAL
 		# 'comp_avg_pred_test.cc', # MANUAL
@@ -143,6 +143,7 @@ simple_encode_test_optional_sources = {
 
 test_intra_pred_speed_sources = files(
 	# 'test_intra_pred_speed.cc', # MANUAL
+	'init_vpx_test.cc',
 )
 
 test_intra_pred_speed_optional_sources = {
@@ -173,6 +174,7 @@ libvpx_test_headers_sources = files(
 	'codec_factory.h',
 	'md5_helper.h',
 	'register_state_check.h',
+	'init_vpx_test.h',
 	'test_vectors.h',
 	'util.h',
 	'video_source.h',
@@ -208,6 +210,13 @@ libwebm_parser_headers_sources = files(
 )
 
 libwebm_parser_headers_optional_sources = {
+}
+
+test_intra_pred_speed_headers_sources = files(
+	'init_vpx_test.h',
+)
+
+test_intra_pred_speed_headers_optional_sources = {
 }
 
 rc_interface_test_headers_sources = files(
@@ -1095,6 +1104,7 @@ libvpx_test_data_data_optional_sources = {
 		'screendata.y4m',
 		'niklas_640_480_30.yuv',
 		'bus_352x288_420_f20_b8.yuv',
+		'crowd_run_360p_10_150f.y4m',
 		'niklas_1280_720_30.yuv',
 		'desktop_640_360_30.yuv',
 		'kirland_640_480_30.yuv',
@@ -1106,6 +1116,9 @@ libvpx_test_data_data_optional_sources = {
 		'thaloundeskmtg_640_480_30.yuv'
 	],
 }
+
+#### --- END GENERATED --- ####
+
 
 if features.get('webm_io', false) # MANUAL
 	libvpx_test_optional_sources += {
@@ -1431,8 +1444,6 @@ if features.get('encode_perf_tests', false)
 		]
 	}
 endif
-
-#### --- END GENERATED --- ####
 
 optional_sources = get_variable('libvpx_test_optional_sources', {})
 foreach comp_name, comp_sources : optional_sources

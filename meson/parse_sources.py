@@ -80,8 +80,10 @@ def make_to_meson(target: str, paths: list[str]):
 				else:
 					continue
 
-				if not source_type or not component or not label:
+				if not component:
 					raise RuntimeError('Unspecified input file data was found')
+				elif not source_type:
+					print(f'Skipping {ofiles}')
 
 				accumulate = ofiles.endswith('\\')
 				ofiles = ofiles.strip('\\')
@@ -99,7 +101,7 @@ def make_to_meson(target: str, paths: list[str]):
 					component_sources[label] = component_sources.setdefault(label, list()) + accum + ifiles
 					accum = []
 
-			if not label:
+			if not label and accum:
 				raise RuntimeError('Unspecified component type')
 
 			# Makefiles can end with '\' and this is just a porting script ;)
@@ -145,7 +147,7 @@ def make_to_meson(target: str, paths: list[str]):
 					print ('Warning: skipping %s' % source)
 					continue
 				f.write(f"\t'{source}',\n")
-			f.write('{file_closing}\n\n')
+			f.write(f'{file_closing}\n\n')
 
 			f.write(f'{component}_{source_type}optional_sources = {{\n')
 			for label in sorted (component_sources):

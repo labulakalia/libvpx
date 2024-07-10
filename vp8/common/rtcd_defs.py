@@ -130,12 +130,6 @@ specialize(*qw('vp8_copy_mem8x4 mmx neon dspr2 msa mmi'))
 #
 if vpx_config("CONFIG_POSTPROC") == "yes":
 
-    add_proto(*qw('void vp8_blend_mb_inner'), "unsigned char *y, unsigned char *u, unsigned char *v, int y_1, int u_1, int v_1, int alpha, int stride")
-
-    add_proto(*qw('void vp8_blend_mb_outer'), "unsigned char *y, unsigned char *u, unsigned char *v, int y_1, int u_1, int v_1, int alpha, int stride")
-
-    add_proto(*qw('void vp8_blend_b'), "unsigned char *y, unsigned char *u, unsigned char *v, int y_1, int u_1, int v_1, int alpha, int stride")
-
     add_proto(*qw('void vp8_filter_by_weight16x16'), "unsigned char *src, int src_stride, unsigned char *dst, int dst_stride, int src_weight")
     specialize(*qw('vp8_filter_by_weight16x16 sse2 msa'))
 
@@ -220,14 +214,14 @@ if vpx_config("CONFIG_VP8_ENCODER") == "yes":
     #
     add_proto(*qw('int vp8_refining_search_sad'), "struct macroblock *x, struct block *b, struct blockd *d, union int_mv *ref_mv, int error_per_bit, int search_range, struct variance_vtable *fn_ptr, int *mvcost[2], union int_mv *center_mv")
     specialize(*qw('vp8_refining_search_sad sse2 msa'))
-    vp8_refining_search_sad_sse2='vp8_refining_search_sadx4';
-    vp8_refining_search_sad_msa='vp8_refining_search_sadx4';
+    vp8_refining_search_sad_sse2='vp8_refining_search_sadx4'
+    vp8_refining_search_sad_msa='vp8_refining_search_sadx4'
 
     add_proto(*qw('int vp8_diamond_search_sad'), "struct macroblock *x, struct block *b, struct blockd *d, union int_mv *ref_mv, union int_mv *best_mv, int search_param, int sad_per_bit, int *num00, struct variance_vtable *fn_ptr, int *mvcost[2], union int_mv *center_mv")
     specialize(*qw('vp8_diamond_search_sad sse2 msa lsx'))
-    vp8_diamond_search_sad_sse2='vp8_diamond_search_sadx4';
-    vp8_diamond_search_sad_msa='vp8_diamond_search_sadx4';
-    vp8_diamond_search_sad_lsx='vp8_diamond_search_sadx4';
+    vp8_diamond_search_sad_sse2='vp8_diamond_search_sadx4'
+    vp8_diamond_search_sad_msa='vp8_diamond_search_sadx4'
+    vp8_diamond_search_sad_lsx='vp8_diamond_search_sadx4'
 
     #
     # Alt-ref Noise Reduction (ARNR)

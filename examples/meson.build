@@ -232,6 +232,8 @@ if features.get('decoders', false)
 	vpxdec = executable(
 		'vpxdec',
 		vpxdec_srcs,
+		c_args: project_c_args,
+		link_args: project_c_link_args,
 		extra_files: vpxdec_headers,
 		dependencies: vpxdec_deps,
 		install: features.get('install_bins', false),

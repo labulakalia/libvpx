@@ -422,7 +422,7 @@ if __name__ == '__main__':
         ALL_ARCHS = filter(*qw('neon_asm neon'))
         arm()
     elif opts['arch'] == 'armv8' or opts['arch'] == 'arm64':
-        ALL_ARCHS = filter(*qw('neon'))
+        ALL_ARCHS = filter(*qw('neon neon_dotprod neon_i8mm sve'))
         REQUIRES = filter(*qw('neon'))
         require(*REQUIRES)
         arm()

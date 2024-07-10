@@ -212,6 +212,8 @@ dsp_optional_sources = {
 		# 'arm/intrapred_neon_asm.asm', # MANUAL
 		# 'arm/save_reg_neon.asm' # MANUAL
 	),
+	'neon_dotprod' : files(), # MANUAL
+	'neon_i8mm' : files(), # MANUAL
 	'sse2' : files(
 		# 'x86/highbd_intrapred_intrin_sse2.c', # MANUAL
 		# 'x86/post_proc_sse2.c', # MANUAL
@@ -385,6 +387,7 @@ if features.get('encoders', false) # MANUAL
 		'bitwriter.c',
 		'bitwriter_buffer.c',
 		'psnr.c',
+		'sse.c',
 	)
 
 	dsp_headers_sources += files(
@@ -398,6 +401,18 @@ if features.get('encoders', false) # MANUAL
 			'ssim.c',
 			'psnrhvs.c',
 			'fastssim.c'
+		),
+		'neon' : dsp_optional_sources['neon'] + files(
+			'arm/sse_neon.c',
+		),
+		'neon_dotprod' : dsp_optional_sources['neon_dotprod'] + files(
+			'arm/sse_neon_dotprod.c',
+		),
+		'sse4_1' : dsp_optional_sources['sse4_1'] + files(
+			'x86/sse_sse4.c',
+		),
+		'avx2' : dsp_optional_sources['avx2'] + files(
+			'x86/sse_avx2.c',
 		),
 	}
 
@@ -684,6 +699,16 @@ if features.get('vp9', false) # MANUAL
 			# loop filters
 			'arm/loopfilter_neon.c',
 		)
+		dsp_optional_sources += {
+			'neon_dotprod' : dsp_optional_sources['neon_dotprod'] + files(
+				'arm/vpx_convolve8_neon_dotprod.c',
+				'arm/vpx_convolve_neon_dotprod.c',
+			),
+			'neon_i8mm' : dsp_optional_sources['neon_i8mm'] + files(
+				'arm/vpx_convolve8_neon_i8mm.c',
+				'arm/vpx_convolve_neon_i8mm.c',
+			)
+		}
 	endif
 endif
 
@@ -718,6 +743,9 @@ if features.get('vp9_encoder', false)
 		'sse2' : dsp_optional_sources['sse2'] + files(
 			'x86/fwd_txfm_sse2.c',
 		),
+		'avx2': dsp_optional_sources['avx2'] + files(
+			'x86/inv_txfm_avx2.c',
+		),
 		'neon': dsp_optional_sources['neon'] + files(
 			'arm/fdct4x4_neon.c',
 			'arm/fdct8x8_neon.c',
@@ -744,7 +772,13 @@ if features.get('vp9_encoder', false)
 		}
 	endif
 
-	if not features.get('vp9_highbitdepth', false)
+	if features.get('vp9_highbitdepth', false)
+		dsp_optional_sources += {
+			'neon' : dsp_optional_sources['neon'] + files(
+				'arm/highbd_avg_neon.c'
+			),
+		}
+	else
 		dsp_optional_sources += {
 			'avx2' : dsp_optional_sources['avx2'] + files(
 				'x86/fwd_txfm_avx2.c'
@@ -979,6 +1013,8 @@ if features.get('vp9_encoder', false) # MANUAL
 			),
 			'neon' : dsp_optional_sources['neon'] + files(
 				'arm/highbd_quantize_neon.c',
+				'arm/highbd_hadamard_neon.c',
+				'arm/highbd_avg_neon.c',
 			),
 		}
 	endif
@@ -1006,6 +1042,10 @@ if features.get('encoders', false) # MANUAL
 			'arm/sad4d_neon.c',
 			'arm/sad_neon.c',
 			'arm/subtract_neon.c',
+		),
+		'neon_dotprod' : dsp_optional_sources['neon_dotprod'] + files(
+			'arm/sad4d_neon_dotprod.c',
+			'arm/sad_neon_dotprod.c',
 		),
 		'sse2' : dsp_optional_sources['sse2'] + files(
 			'x86/sum_squares_sse2.c',
@@ -1059,7 +1099,9 @@ if features.get('encoders', false) # MANUAL
 				'x86/highbd_sad_avx2.c',
 			),
 			'neon' : dsp_optional_sources['neon'] + files(
+				'arm/highbd_sad4d_neon.c',
 				'arm/highbd_sad_neon.c',
+				'arm/highbd_subpel_variance_neon.c',
 			)
 		}
 	endif
@@ -1081,6 +1123,9 @@ if features.get('encoders', false) or features.get('postproc', false) or feature
 			'arm/subpel_variance_neon.c',
 			'arm/variance_neon.c',
 		),
+		'neon_dotprod' : dsp_optional_sources['neon_dotprod'] + files(
+			'arm/variance_neon_dotprod.c',
+		),
 		'msa' : dsp_optional_sources['msa'] + files(
 			'mips/variance_msa.c',
 			'mips/sub_pixel_variance_msa.c',
@@ -1098,6 +1143,7 @@ if features.get('encoders', false) or features.get('postproc', false) or feature
 			'x86/variance_sse2.c', # Contains SSE2 and SSSE3
 		),
 		'avx2' : dsp_optional_sources['avx2'] + files(
+			'x86/avg_pred_avx2.c',
 			'x86/variance_avx2.c',
 		),
 		'vsx' : dsp_optional_sources['vsx'] + files(
@@ -1140,6 +1186,8 @@ if features.get('encoders', false) or features.get('postproc', false) or feature
 				'x86/highbd_variance_sse2.c',
 			),
 			'neon' : dsp_optional_sources['neon'] + files(
+				'arm/highbd_avg_pred_neon.c',
+				'arm/highbd_sse_neon.c',
 				'arm/highbd_variance_neon.c',
 			)
 		}

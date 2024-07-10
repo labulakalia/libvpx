@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 
 libyuv_includes = files(
+	'include/libyuv/basic_types.h',
 	'include/libyuv/convert.h',
 	'include/libyuv/convert_argb.h',
 	'include/libyuv/convert_from.h',

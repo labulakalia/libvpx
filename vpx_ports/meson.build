@@ -12,9 +12,6 @@ ports_optional_sources = {
 	'mmx' : files(
 		# 'emms_mmx.c' # MANUAL
 	),
-	'arm' : files(
-		'arm_cpudetect.c',
-	),
 	'ppc' : files(
 		'ppc_cpudetect.c',
 	),
@@ -24,6 +21,7 @@ ports_optional_sources = {
 	'loongarch' : files(
 		'loongarch_cpudetect.c',
 	),
+	'arm': files(), # MANUAL
 }
 
 ports_headers_sources = files(
@@ -41,6 +39,7 @@ ports_headers_sources = files(
 ports_headers_optional_sources = {
 	'arm' : files(
 		'arm.h',
+		'arm_cpudetect.h'
 	),
 	'ppc' : files(
 		'ppc.h',
@@ -66,12 +65,26 @@ ports_asm_optional_sources = {
 	),
 }
 
+#### --- END GENERATED --- ####
+
 ports_headers_sources += files( # MANUAL
 	'emmintrin_compat.h',
 	'mem_ops.h',
 	'mem_ops_aligned.h',
 	'vpx_once.h',
 )
+
+if features.get('aarch64', false) # MANUAL
+	ports_sources += files(
+		'aarch64_cpudetect.c'
+	)
+else
+	ports_optional_sources += {
+		'arm' : ports_optional_sources['arm'] + files(
+			'aarch32_cpudetect.c'
+		),
+	}
+endif
 
 if features.get('x86', false) # MANUAL
 	ports_optional_sources += {
@@ -114,8 +127,6 @@ ports_headers_optional_sources += { # MANUAL
 		'asmdefs_mmi.h'
 	)
 }
-
-#### --- END GENERATED --- ####
 
 codec_srcs += ports_sources
 optional_sources = get_variable('ports_optional_sources', {})
