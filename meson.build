@@ -765,7 +765,7 @@ if tgt_isa.startswith('arm')
 					check: true
 				).stdout().strip().split('\n').get(0, '').split()
 
-				if features.get('neon', false) and xcode_version.get(1, '').version_compare('>=6.3')
+				if features.get('neon', false) and not xcode_version.get(1, '').version_compare('>=6.3')
 					feature = 'neon'
 					if not features.get(feature, false)
 						if not features.has(feature)
