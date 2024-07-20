@@ -1816,7 +1816,20 @@ else
 	asm_compiler = disabler()
 endif
 
-rtcd_h_template = ['--arch=@0@'.format(tgt_isa), '--config=@INPUT0@'] + rtcd_options
+rtcd_h_template = ['--arch=@0@'.format(tgt_isa), '--config=@INPUT0@']
+
+original_rtcd_options = []
+merge_rtcd_opt = ''
+foreach opt: rtcd_options
+	if merge_rtcd_opt != ''
+		original_rtcd_options += ['@0@-@1@'.format(merge_rtcd_opt, opt)]
+		merge_rtcd_opt = ''
+	elif opt == '--disable'
+		merge_rtcd_opt = opt
+	else
+		original_rtcd_options += opt
+	endif
+endforeach
 
 doxy_template = find_program('meson/generate_doxy.py', required: true)
 
@@ -1849,7 +1862,7 @@ foreach symbol, input_file : codec_rtcds
 	rtcd_py = files(input_file)
 
 	rtcd_h = configure_file(
-		command: [rtcd_exe] + rtcd_h_template + ['--sym=@0@'.format(symbol), '@INPUT1@'],
+		command: [rtcd_exe] + rtcd_h_template + rtcd_options + ['--sym=@0@'.format(symbol), '@INPUT1@'],
 		input: [config_mk] + rtcd_py,
 		output: rtcd_filename,
 		capture: true,
@@ -1864,7 +1877,7 @@ foreach symbol, input_file : codec_rtcds
 		)
 
 		original_rtcd_h = configure_file(
-			command: [original_rtcd_exe] + rtcd_h_template + ['--sym=@0@'.format(symbol), '@INPUT1@'],
+			command: [original_rtcd_exe] + rtcd_h_template + original_rtcd_options + ['--sym=@0@'.format(symbol), '@INPUT1@'],
 			input: [config_mk] + original_rtcd_pl,
 			output: 'original@0@'.format(rtcd_filename),
 			capture: true,
