@@ -131,7 +131,7 @@ vp9_cx_optional_sources = {
 		# 'encoder/arm/neon/vp9_highbd_temporal_filter_neon.c', # MANUAL
 		'encoder/arm/neon/vp9_dct_neon.c',
 		# 'encoder/arm/neon/vp9_denoiser_neon.c', # MANUAL
-		# 'encoder/arm/neon/vp9_error_neon.c', # MANUAL
+		'encoder/arm/neon/vp9_error_neon.c',
 		'encoder/arm/neon/vp9_frame_scale_neon.c',
 		'encoder/arm/neon/vp9_quantize_neon.c',
 		# 'encoder/arm/neon/vp9_highbd_error_neon.c', # MANUAL
@@ -380,9 +380,6 @@ if features.get('vp9_highbitdepth', false)
 	}
 else
 	vp9_cx_optional_sources += {
-		'neon' : vp9_cx_optional_sources['neon'] + files(
-			'encoder/arm/neon/vp9_error_neon.c',
-		),
 		'msa' : vp9_cx_optional_sources['msa'] + files(
 			'encoder/mips/msa/vp9_fdct4x4_msa.c',
 			'encoder/mips/msa/vp9_fdct8x8_msa.c',
