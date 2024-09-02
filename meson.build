@@ -1970,7 +1970,7 @@ if features.get('vp8_encoder', false) or features.get('vp9_encoder', false)
 	headers += files(
 		'vpx/vp8.h',
 		'vpx/vp8cx.h',
-  		'vpx/vpx_ext_ratectrl.h',
+		'vpx/vpx_ext_ratectrl.h',
 	)
 endif
 if features.get('vp8_decoder', false) or features.get('vp9_decoder', false)
@@ -1987,6 +1987,7 @@ endif
 if features.get('encoders', false)
 	headers += files(
 		'vpx/vpx_encoder.h',
+		'vpx/vpx_tpl.h',
 	)
 endif
 
@@ -2146,3 +2147,4 @@ if features.get('install_docs', false)
 		install_dir: get_option('datadir') / meson.project_name(),
 	)
 endif
+

@@ -26,7 +26,6 @@ api_headers_sources = files(
 	'vpx_image.h',
 	'vpx_integer.h',
 	'vpx_ext_ratectrl.h',
-	'vpx_tpl.h',
 )
 
 api_headers_optional_sources = {
@@ -94,7 +93,7 @@ foreach comp_name, comp_sources : optional_sources
 			comp_name: codec_arch_headers.get(comp_name, []) + comp_sources
 		}
 	else
-		api_headers_sources += comp_sources
+		codec_headers += comp_sources
 	endif
 endforeach
 
