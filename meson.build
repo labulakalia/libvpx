@@ -1319,15 +1319,6 @@ elif tgt_os == 'android'
 		project_c_args += ['-mstackrealign']
 		project_cpp_args += ['-mstackrealign']
 	endif
-	if c.get_linker_id().contains('lld') and tgt_isa == 'x86' and features.get('pic')
-		# Text relocations are required for all x86 objects. We
-		# must disable the warning to allow linking with lld. Unlike gold, ld which
-		# will silently allow text relocations, lld support must be explicit.
-		#
-		# See https://crbug.com/911658#c19 for more information. See also
-		# https://trac.ffmpeg.org/ticket/7878
-		project_c_link_args += ['-Wl,-z,notext']
-	endif
 endif
 
 if features.get('gcc', false)
