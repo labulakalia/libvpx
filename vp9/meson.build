@@ -153,6 +153,9 @@ vp9_cx_optional_sources = {
 		'encoder/x86/vp9_quantize_ssse3.c',
 		'encoder/x86/vp9_frame_scale_ssse3.c'
 	),
+	'sve' : files(
+		'encoder/arm/neon/vp9_error_sve.c'
+	),
 	'vp9_temporal_denoising' : files(
 		'encoder/vp9_denoiser.c'
 	),
@@ -303,7 +306,7 @@ vp9_common_asm_optional_sources = {
 }
 
 vp9_cx_asm_sources = files(
-		)
+)
 
 vp9_cx_asm_optional_sources = {
 	'sse2' : files(

@@ -6,6 +6,7 @@
 #### --- GENERATED --- ####
 
 ports_sources = files(
+	# 'aarch64_cpudetect.c', # MANUAL
 )
 
 ports_optional_sources = {
@@ -21,14 +22,15 @@ ports_optional_sources = {
 	'loongarch' : files(
 		'loongarch_cpudetect.c',
 	),
-	'arm': files(), # MANUAL
+	'arm': files(
+		
+	), # MANUAL
 }
 
 ports_headers_sources = files(
 	'bitops.h',
 	'compiler_attributes.h',
 	'mem.h',
-	'msvc.h',
 	'static_assert.h',
 	'system_state.h',
 	'vpx_timer.h',

@@ -4,6 +4,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 
 from argparse import ArgumentParser
+from datetime import datetime
 import re
 from pathlib import Path
 from typing import Any, Dict, List
@@ -150,7 +151,18 @@ def filter(*args: str) -> List[str]:
 #
 def common_top():
     include_guard = str(opts['sym']).upper() + "_H_"
-    print(f'''// This file is generated. Do not edit.
+    year = datetime.now().year
+    print(f'''/*
+ *  Copyright (c) {year} The WebM project authors. All Rights Reserved.
+ *
+ *  Use of this source code is governed by a BSD-style license
+ *  that can be found in the LICENSE file in the root of the source
+ *  tree. An additional intellectual property rights grant can be found
+ *  in the file PATENTS.  All contributing project authors may
+ *  be found in the AUTHORS file in the root of the source tree.
+ */
+
+// This file is generated. Do not edit.
 #ifndef {include_guard}
 #define {include_guard}
 
@@ -172,12 +184,13 @@ extern "C" {
 ''')
 
 def common_bottom():
-  print('''
+  include_guard = str(opts['sym']).upper() + "_H_"
+  print(f'''
 #ifdef __cplusplus
-}  // extern "C"
+}}  // extern "C"
 #endif
 
-#endif''')
+#endif  // {include_guard}''')
 
 def x86():
     determine_indirection("c", *ALL_ARCHS)
@@ -422,7 +435,7 @@ if __name__ == '__main__':
         ALL_ARCHS = filter(*qw('neon_asm neon'))
         arm()
     elif opts['arch'] == 'armv8' or opts['arch'] == 'arm64':
-        ALL_ARCHS = filter(*qw('neon neon_dotprod neon_i8mm sve'))
+        ALL_ARCHS = filter(*qw('neon neon_dotprod neon_i8mm sve sve2'))
         REQUIRES = filter(*qw('neon'))
         require(*REQUIRES)
         arm()
