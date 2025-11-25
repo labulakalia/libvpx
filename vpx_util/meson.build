@@ -18,6 +18,7 @@ util_optional_sources = {
 
 util_headers_sources = files(
 	'vpx_atomics.h',
+	'vpx_pthread.h',
 	'vpx_thread.h',
 	'endian_inl.h',
 	'vpx_write_yuv_frame.h',

@@ -391,6 +391,9 @@ libvpx_test_data_data_optional_sources = {
 		'invalid-vp80-00-comprehensive-s17661_r01-05_b6-.ivf',
 		'invalid-vp80-00-comprehensive-s17661_r01-05_b6-.ivf.res'
 	],
+	'vp8_encoder' : [
+		'repro-oss-fuzz-69906.y4m'
+	],
 	'vp9_decoder' : [
 		'vp90-2-00-quantizer-00.webm',
 		'vp90-2-00-quantizer-00.webm.md5',

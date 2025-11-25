@@ -167,7 +167,6 @@ dsp_optional_sources = {
 		'arm/intrapred_neon.c',
 		# 'arm/highbd_vpx_convolve_copy_neon.c', # MANUAL
 		# 'arm/highbd_vpx_convolve_avg_neon.c', # MANUAL
-		# 'arm/highbd_vpx_convolve8_neon.c', # MANUAL
 		# 'arm/highbd_vpx_convolve_neon.c', # MANUAL
 		# 'arm/vpx_scaled_convolve8_neon.c', # MANUAL
 		# 'arm/loopfilter_neon.c', # MANUAL
@@ -212,8 +211,18 @@ dsp_optional_sources = {
 		# 'arm/intrapred_neon_asm.asm', # MANUAL
 		# 'arm/save_reg_neon.asm' # MANUAL
 	),
-	'neon_dotprod' : files(), # MANUAL
+	'neon_dotprod' : files(
+		# 'arm/highbd_variance_neon_dotprod.c' # MANUAL
+	), # MANUAL
 	'neon_i8mm' : files(), # MANUAL
+	'sve': files(
+		# 'arm/highbd_vpx_convolve8_sve.c', # MANUAL
+		# 'arm/sum_squares_sve.c', # MANUAL
+		# 'arm/highbd_variance_sve.c' # MANUAL
+	),
+	'sve2': files(
+		# 'arm/highbd_vpx_convolve8_sve2.c', # MANUAL
+	),
 	'sse2' : files(
 		# 'x86/highbd_intrapred_intrin_sse2.c', # MANUAL
 		# 'x86/post_proc_sse2.c', # MANUAL
@@ -658,6 +667,12 @@ if features.get('vp9', false) # MANUAL
 				'arm/highbd_vpx_convolve_neon.c',
 				# loop filters
 				'arm/highbd_loopfilter_neon.c',
+			),
+			'sve': dsp_optional_sources['sve'] + files(
+				'arm/highbd_vpx_convolve8_sve.c',
+			),
+			'sve2': dsp_optional_sources['sve2'] + files(
+				'arm/highbd_vpx_convolve8_sve2.c',
 			)
 		}
 	endif
@@ -702,11 +717,9 @@ if features.get('vp9', false) # MANUAL
 		dsp_optional_sources += {
 			'neon_dotprod' : dsp_optional_sources['neon_dotprod'] + files(
 				'arm/vpx_convolve8_neon_dotprod.c',
-				'arm/vpx_convolve_neon_dotprod.c',
 			),
 			'neon_i8mm' : dsp_optional_sources['neon_i8mm'] + files(
 				'arm/vpx_convolve8_neon_i8mm.c',
-				'arm/vpx_convolve_neon_i8mm.c',
 			)
 		}
 	endif
@@ -1047,6 +1060,9 @@ if features.get('encoders', false) # MANUAL
 			'arm/sad4d_neon_dotprod.c',
 			'arm/sad_neon_dotprod.c',
 		),
+		'sve': dsp_optional_sources['sve'] + files(
+			'arm/sum_squares_sve.c',
+		),
 		'sse2' : dsp_optional_sources['sse2'] + files(
 			'x86/sum_squares_sse2.c',
 		),
@@ -1189,6 +1205,12 @@ if features.get('encoders', false) or features.get('postproc', false) or feature
 				'arm/highbd_avg_pred_neon.c',
 				'arm/highbd_sse_neon.c',
 				'arm/highbd_variance_neon.c',
+			),
+			'neon_dotprod': dsp_optional_sources['neon_dotprod'] + files(
+				'arm/highbd_variance_neon_dotprod.c'
+			),
+			'sve': dsp_optional_sources['sve'] + files(
+				'arm/highbd_variance_sve.c'
 			)
 		}
 	endif

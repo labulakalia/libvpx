@@ -21,7 +21,6 @@ if features.get('decoders', false) or features.get('encoders', false)
 	vpx_examples_common_headers += files(
 		'../vpx_ports/mem_ops.h',
 		'../vpx_ports/mem_ops_aligned.h',
-		'../vpx_ports/msvc.h',
 		'../args.h',
 		'../ivfdec.h',
 		'../y4minput.h',
@@ -279,18 +278,6 @@ if features.get('vp9_encoder', false)
 	examples_subpages += {
 		'vp9_spatial_svc_encoder': 'VP9 Spatial SVC Encoder'
 	}
-endif
-
-if not features.get('shared', false)
-	resize_util = executable(
-		'resize_util',
-		files(
-			'resize_util.c'
-		),
-		c_args: project_c_args,
-		link_args: project_c_link_args,
-		dependencies: examples_deps,
-	)
 endif
 
 if features.get('encoders', false)

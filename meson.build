@@ -4,17 +4,16 @@
 project(
 	'libvpx',
 	'c', 'cpp',
-	version: '1.14.1',
+	version: '1.15.2',
 	default_options: [
-		# Enforce C99 for C files. Allow GNU extensions.
-		'c_std=c11', # Because MSVC
-		'cpp_std=c++11',
+		'c_std=gnu99,c11',
+		'cpp_std=gnu++11,c++11',
 		'warning_level=2',
 		'default_library=static',
 		'buildtype=debugoptimized',
 	],
 	license: 'BSD-3-Clause',
-	meson_version: '>=0.64',
+	meson_version: '>= 1.2.0',
 )
 
 features = configuration_data()
@@ -33,6 +32,7 @@ project_cpp_args = []
 project_c_link_args = []
 project_cpp_link_args = []
 
+libwebm_cpp_args = []
 libyuv_cpp_args = []
 
 #######################
@@ -116,6 +116,7 @@ ARCH_EXT_LIST_AARCH64 = [
 	'neon_dotprod',
 	'neon_i8mm',
 	'sve',
+	'sve2',
 ]
 
 ARCH_EXT_LIST_X86 = [
@@ -169,6 +170,7 @@ CONFIG_LIST = [
 	'install_libs',
 	'install_srcs',
 	'debug',
+	'profile',
 	'gprof',
 	'gcov',
 	'rvct',
@@ -485,6 +487,10 @@ endforeach
 
 ## post_process_common_cmdline ##
 
+if get_option('b_pgo') == 'generate'
+	features.set('profile', true)
+endif
+
 ## post_process_cmdline ##
 
 if features.get('coefficient_range_checking', false)
@@ -531,11 +537,6 @@ endforeach
 c = meson.get_compiler('c')
 cpp = meson.get_compiler('cpp')
 asm = meson.get_compiler('c') # asm == GCC
-
-# Since MSVC does not support C99, but the official configure expects it,
-# the Meson default takes C11. This sets the GNU extensions back online.
-add_project_arguments(c.get_supported_arguments('-std=gnu11'), language: 'c')
-add_project_arguments(cpp.get_supported_arguments('-std=gnu++11'), language: 'cpp')
 
 tgt_isa = host_machine.cpu_family()
 tgt_os = host_machine.system()
@@ -653,11 +654,16 @@ endif
 
 if tgt_isa.startswith('arm')
 	feature = 'runtime_cpu_detect'
-	if features.get(feature, true)
-		if not features.has(feature)
-			message('\tenabling @0@'.format(feature))
+	if ['darwin', 'ios', 'iphonesimulator'].contains(tgt_os)
+		# Runtime cpu detection is not defined for these targets.
+		features.set(feature, false)
+	else
+		if features.get(feature, true)
+			if not features.has(feature)
+				message('\tenabling @0@'.format(feature))
+			endif
+			features.set(feature, true)
 		endif
-		features.set(feature, true)
 	endif
 
 	if tgt_isa == 'armv7'
@@ -763,7 +769,7 @@ if tgt_isa.startswith('arm')
 				xcode_version = run_command(xcodebuild, '-version',
 					capture: true,
 					check: true
-				).stdout().strip().split('\n').get(0, '').split()
+				).stdout().strip().splitlines().get(0, '').split()
 
 				if features.get('neon', false) and not xcode_version.get(1, '').version_compare('>=6.3')
 					feature = 'neon'
@@ -799,6 +805,7 @@ if tgt_isa.startswith('arm')
 		aarch64_arch_flag_neon_dotprod = 'arch=armv8.2-a+dotprod'
 		aarch64_arch_flag_neon_i8mm = 'arch=armv8.2-a+dotprod+i8mm'
 		aarch64_arch_flag_sve = 'arch=armv8.2-a+dotprod+i8mm+sve'
+		aarch64_arch_flag_sve2 = 'arch=armv9-a+sve2'
 
 		# Unline the original, we do can test cflags here :)
 		disable_exts = false
@@ -875,9 +882,10 @@ if tgt_isa.startswith('arm')
 				)
 			endif
 			if not supports_armv8_etc
-				warning('disabling SVE: arm_neon_sve_bridge.h not supported by compiler')
+				warning('disabling SVE*: arm_neon_sve_bridge.h not supported by compiler')
 				features.set('sve', false)
-				rtcd_options += ['--disable', 'sve']
+				features.set('sve2', false)
+				rtcd_options += ['--disable', 'sve', '--disable', 'sve2']
 			endif
 		endif
 	endif
@@ -1337,6 +1345,7 @@ if features.get('gcc', false)
 		'-Wmissing-declarations',
 		'-Wmissing-prototypes',
 		'-Wshadow',
+		'-Wstrict-prototypes',
 		'-Wuninitialized',
 		'-Wunreachable-code-aggressive',
 		'-Wunused',
@@ -1359,6 +1368,10 @@ if features.get('gcc', false)
 	# would be needed to apply this only to test/*.cc.
 	project_c_args += c.get_supported_arguments('-Wshorten-64-to-32')
 
+	 # Do not allow implicit vector type conversions on Clang builds (this
+	# is already the default on GCC builds).
+	project_c_args += c.get_supported_arguments('-flax-vector-conversions=none')
+
 	# Quiet gcc 6 vs 7 abi warnings:
 	# https://gcc.gnu.org/bugzilla/show_bug.cgi?id=77728
 	if features.get('arm', false)
@@ -1379,6 +1392,10 @@ if features.get('gcc', false)
 		'-Wno-pass-failed',
 		'-Wno-shadow',
 		'-Wno-unused-parameter',
+	)
+	# FIXME: disable some warnings specific to mkvparser. --Amy
+	libwebm_cpp_args += cpp.get_supported_arguments(
+		'-Wno-shadow',
 	)
 endif
 
@@ -1707,6 +1724,7 @@ else
 		'neon_dotprod': ['-march=armv8.2-a+dotprod'],
 		'neon_i8mm': ['-march=armv8.2-a+dotprod+i8mm'],
 		'sve': ['-march=armv8.2-a+dotprod+i8mm+sve'],
+		'sve2': ['-march=armv9-a+sve2'],
 
 		# POWER
 		'vsx' : ['-maltivec', '-mvsx'],
@@ -1919,9 +1937,12 @@ else
 	link_args += ['-Wl,--version-script,@0@'.format(meson.current_build_dir() / vpx_def_name)]
 endif
 
-soversion = '9.0.1'
+soversion = '11.0.1'
 
 foreach arch, srcs : codec_arch_srcs
+	if srcs == []
+		continue
+	endif
 	codec_arch_libs += static_library(
 		'vpx-@0@'.format(arch),
 		codec_arch_prereqs + srcs,
